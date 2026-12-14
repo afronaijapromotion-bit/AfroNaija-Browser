@@ -92,6 +92,21 @@ jobs:
       - name: Analyze source
         run: flutter analyze --no-fatal-infos
 
+      - name: Disable broken Android release lint task
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          gradle = Path("android/build.gradle")
+          if not gradle.exists():
+              raise SystemExit("android/build.gradle was not generated")
+          source = gradle.read_text()
+          patch = "\n// Work around an Android Lint parser crash in lintVitalAnalyzeRelease.\nsubprojects {\n    tasks.configureEach { task ->\n        if (task.name.toLowerCase().startsWith('lintvital')) {\n            task.enabled = false\n        }\n    }\n}\n"
+          if "startsWith('lintvital')" not in source:
+              gradle.write_text(source + patch)
+          print("Configured release lintVital tasks to be skipped; APK compilation remains enabled.")
+          PYCODE
+
       - name: Build release APK
         run: flutter build apk --release
 
