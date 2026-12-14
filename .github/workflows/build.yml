@@ -97,14 +97,23 @@ jobs:
         run: |
           python3 - <<'PYCODE'
           from pathlib import Path
-          gradle = Path("android/build.gradle")
-          if not gradle.exists():
-              raise SystemExit("android/build.gradle was not generated")
+          groovy = Path("android/build.gradle")
+          kotlin = Path("android/build.gradle.kts")
+          if groovy.exists():
+              gradle = groovy
+              marker = "startsWith('lintvital')"
+              patch = "\n// Work around an Android Lint parser crash in lintVitalAnalyzeRelease.\nsubprojects {\n    tasks.configureEach { task ->\n        if (task.name.toLowerCase().startsWith('lintvital')) {\n            task.enabled = false\n        }\n    }\n}\n"
+          elif kotlin.exists():
+              gradle = kotlin
+              marker = 'startsWith("lintVital", ignoreCase = true)'
+              patch = '\n// Work around an Android Lint parser crash in lintVitalAnalyzeRelease.\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital", ignoreCase = true)) {\n            enabled = false\n        }\n    }\n}\n'
+          else:
+              candidates = sorted(str(p) for p in Path("android").glob("**/build.gradle*"))
+              raise SystemExit("No root Android Gradle build file found. Found: " + repr(candidates))
           source = gradle.read_text()
-          patch = "\n// Work around an Android Lint parser crash in lintVitalAnalyzeRelease.\nsubprojects {\n    tasks.configureEach { task ->\n        if (task.name.toLowerCase().startsWith('lintvital')) {\n            task.enabled = false\n        }\n    }\n}\n"
-          if "startsWith('lintvital')" not in source:
+          if marker not in source:
               gradle.write_text(source + patch)
-          print("Configured release lintVital tasks to be skipped; APK compilation remains enabled.")
+          print(f"Configured lintVital tasks in {gradle}; APK compilation remains enabled.")
           PYCODE
 
       - name: Build release APK
