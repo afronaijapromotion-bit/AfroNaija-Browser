@@ -26,11 +26,16 @@ jobs:
 
       - name: Extract source archive
         run: |
-          test -f AfroNaija-UK-Browser-Source-Code-Fixed.zip
-          unzip -o AfroNaija-UK-Browser-Source-Code-Fixed.zip -d .
+          test -f AfroNaija-UK-Browser-Source-Code-SDK36.zip
+          unzip -o AfroNaija-UK-Browser-Source-Code-SDK36.zip -d .
 
       - name: Generate Android platform files
         run: flutter create . --platforms=android --org com.afronaija --project-name afronaija_uk_browser
+
+      - name: Install Android SDK 36
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Configure Android manifest and SDK
         run: bash tool/prepare_android.sh
