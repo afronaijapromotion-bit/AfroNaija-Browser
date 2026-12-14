@@ -26,8 +26,8 @@ jobs:
 
       - name: Extract source archive
         run: |
-          test -f AfroNaija-UK-Browser-Source-Code-SDK36.zip
-          unzip -o AfroNaija-UK-Browser-Source-Code-SDK36.zip -d .
+          test -f AfroNaija-UK-Browser-Source-Code-SDK36-All-Plugins.zip
+          unzip -o AfroNaija-UK-Browser-Source-Code-SDK36-All-Plugins.zip -d .
 
       - name: Generate Android platform files
         run: flutter create . --platforms=android --org com.afronaija --project-name afronaija_uk_browser
