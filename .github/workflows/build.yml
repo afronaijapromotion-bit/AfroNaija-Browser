@@ -70,19 +70,17 @@ jobs:
           changed = False
           for gradle in matches:
               source = gradle.read_text(errors="replace")
+              # Supports Groovy forms: compileSdk 34 / compileSdkVersion 34
+              # and Kotlin DSL forms: compileSdk = 34.
               updated = re.sub(
-                  r"(?m)(\bcompileSdkVersion\s*(?:=\s*)?)(?:flutter\.compileSdkVersion|\d+)",
+                  r"(?m)(\bcompileSdk(?:Version)?\s*=\s*|\bcompileSdk(?:Version)?\s+)(?:flutter\.compileSdkVersion|\d+)",
                   r"\g<1>36", source
-              )
-              updated = re.sub(
-                  r"(?m)(\bcompileSdk\s*=\s*)(?:flutter\.compileSdkVersion|\d+)",
-                  r"\g<1>36", updated
               )
               if updated != source:
                   gradle.write_text(updated)
                   changed = True
               check = gradle.read_text(errors="replace")
-              if not re.search(r"(?:compileSdkVersion\s*(?:=\s*)?|compileSdk\s*=\s*)36\b", check):
+              if not re.search(r"(?m)\bcompileSdk(?:Version)?\s*(?:=\s*|\s+)36\b", check):
                   print("Gradle file content:", check[:4000])
                   sys.exit(f"Could not force compile SDK 36 in {gradle}")
               print(f"Verified compile SDK 36: {gradle}")
