@@ -26,8 +26,8 @@ jobs:
 
       - name: Extract source archive
         run: |
-          test -f AfroNaija-UK-Browser-FileUpload-Fixed-Source.zip
-          unzip -o AfroNaija-UK-Browser-FileUpload-Fixed-Source.zip -d .
+          test -f AfroNaija-UK-Browser-Desktop-UI-Source.zip
+          unzip -o AfroNaija-UK-Browser-Desktop-UI-Source.zip -d .
 
       - name: Generate Android platform files
         run: flutter create . --platforms=android --org com.afronaija --project-name afronaija_uk_browser
