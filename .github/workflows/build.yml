@@ -26,8 +26,8 @@ jobs:
 
       - name: Extract source archive
         run: |
-          test -f AfroNaija-UK-Browser-Source-Code-SDK36-All-Plugins.zip
-          unzip -o AfroNaija-UK-Browser-Source-Code-SDK36-All-Plugins.zip -d .
+          test -f AfroNaija-UK-Browser-UK-Location-Verified-Source.zip
+          unzip -o AfroNaija-UK-Browser-UK-Location-Verified-Source.zip -d .
 
       - name: Generate Android platform files
         run: flutter create . --platforms=android --org com.afronaija --project-name afronaija_uk_browser
@@ -97,23 +97,28 @@ jobs:
         run: |
           python3 - <<'PYCODE'
           from pathlib import Path
-          groovy = Path("android/build.gradle")
-          kotlin = Path("android/build.gradle.kts")
-          if groovy.exists():
-              gradle = groovy
-              marker = "startsWith('lintvital')"
-              patch = "\n// Work around an Android Lint parser crash in lintVitalAnalyzeRelease.\nsubprojects {\n    tasks.configureEach { task ->\n        if (task.name.toLowerCase().startsWith('lintvital')) {\n            task.enabled = false\n        }\n    }\n}\n"
-          elif kotlin.exists():
-              gradle = kotlin
-              marker = 'startsWith("lintVital", ignoreCase = true)'
-              patch = '\n// Work around an Android Lint parser crash in lintVitalAnalyzeRelease.\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital", ignoreCase = true)) {\n            enabled = false\n        }\n    }\n}\n'
-          else:
-              candidates = sorted(str(p) for p in Path("android").glob("**/build.gradle*"))
-              raise SystemExit("No root Android Gradle build file found. Found: " + repr(candidates))
-          source = gradle.read_text()
-          if marker not in source:
-              gradle.write_text(source + patch)
-          print(f"Configured lintVital tasks in {gradle}; APK compilation remains enabled.")
+
+          candidates = [Path("android/build.gradle"), Path("android/build.gradle.kts")]
+          existing = [path for path in candidates if path.is_file()]
+          if not existing:
+              android = Path("android")
+              print("Android directory contents:")
+              if android.exists():
+                  for path in sorted(android.iterdir()):
+                      print(path)
+              raise SystemExit("No root Android Gradle build file was generated")
+
+          groovy_patch = "\n// Work around Android Lint parser crash in lintVitalAnalyzeRelease.\nsubprojects {\n    tasks.configureEach { task ->\n        if (task.name.toLowerCase().startsWith('lintvital')) {\n            task.enabled = false\n        }\n    }\n}\n"
+          kotlin_patch = "\n// Work around Android Lint parser crash in lintVitalAnalyzeRelease.\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith(\"lintVital\", ignoreCase = true)) {\n            enabled = false\n        }\n    }\n}\n"
+
+          for gradle in existing:
+              source = gradle.read_text()
+              marker = "Work around Android Lint parser crash in lintVitalAnalyzeRelease."
+              if marker not in source:
+                  gradle.write_text(source.rstrip() + (groovy_patch if gradle.suffix == ".gradle" else kotlin_patch))
+              print(f"Configured lintVital workaround in {gradle}")
+
+          print("Release lintVital tasks will be skipped; APK compilation remains enabled.")
           PYCODE
 
       - name: Build release APK
